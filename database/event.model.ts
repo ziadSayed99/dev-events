@@ -76,6 +76,7 @@ const EventSchema = new Schema<IEvent>(
         values: ['online', 'offline', 'hybrid'],
         message: 'Mode must be either online, offline, or hybrid',
       },
+      set: (v: string) => v?.toLowerCase().trim(), // normalize to lowercase before validation
     },
     audience: {
       type: String,
@@ -178,8 +179,8 @@ function normalizeTime(timeString: string): string {
   return `${hours.toString().padStart(2, '0')}:${minutes}`;
 }
 
-// Create unique index on slug for better performance
-EventSchema.index({ slug: 1 }, { unique: true });
+ // Unique index is already ensured by `unique: true` on the path definition.
+ // Avoid redefining it here to prevent duplicate index warnings.
 
 // Create compound index for common queries
 EventSchema.index({ date: 1, mode: 1 });
