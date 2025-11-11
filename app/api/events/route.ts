@@ -65,3 +65,5 @@ export async function GET(req:NextRequest){
         return NextResponse.json({message:'Event Fetching Failed', error:e},{status:500} );
     }
 }
+
+// a route that accepts a slug as input -> returns the event details
