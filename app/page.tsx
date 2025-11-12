@@ -1,11 +1,19 @@
 import EventCard from "@/components/EventCard"
 import ExploreBtn from "@/components/ExploreBtn"
 import { IEvent } from "@/database/event.model";
-
-const BASE_URL = process.env.NEXT_PUBLIC_BASE_URL;
+import { cacheLife } from "next/cache";
 
 const page = async () => {
-  const response = await fetch(`${BASE_URL}/api/events`);
+  'use cache';
+  cacheLife('hours');
+  const baseUrl = process.env.NEXT_PUBLIC_BASE_URL;
+  const eventsEndpoint = baseUrl ? `${baseUrl}/api/events` : "/api/events";
+  const response = await fetch(eventsEndpoint);
+
+  if (!response.ok) {
+    throw new Error(`Failed to fetch events. Received status ${response.status}`);
+  }
+
   const {events} = await response.json();
 
   return (
@@ -21,7 +29,7 @@ const page = async () => {
         
         <ul className="events">
           {events && events.length >0 && events.map((event : IEvent) =>(
-            <li key={event.title}>
+            <li key={event.title} className="list-none">
               <EventCard {...event}
               />
             </li>

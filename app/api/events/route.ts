@@ -3,24 +3,26 @@ import { v2 as cloudinary } from "cloudinary";
 import { NextRequest, NextResponse } from "next/server";
 import Event from "@/database/event.model";
 
-export async function POST(req:NextRequest) {
-    try{
+export async function POST(req: NextRequest) {
+    try {
         await connectDB();
         const contentType = req.headers.get("content-type") || "";
-        const formData = await req.formData();
-        let event: Record<string, unknown>;
+        const isJson = contentType.includes("application/json");
+        const isForm =
+            contentType.includes("multipart/form-data") ||
+            contentType.includes("application/x-www-form-urlencoded");
 
-        // Accept both JSON (application/json) and form data (multipart/x-www-form-urlencoded)
-        if (contentType.includes("application/json")) {
+        let event: Record<string, unknown>;
+        let formData: FormData | null = null;
+
+        if (isJson) {
             try {
                 event = await req.json();
             } catch {
                 return NextResponse.json({ message: "Invalid JSON body" }, { status: 400 });
             }
-        } else if (
-            contentType.includes("multipart/form-data") ||
-            contentType.includes("application/x-www-form-urlencoded")
-        ) {
+        } else if (isForm) {
+            formData = await req.formData();
             event = Object.fromEntries(formData.entries());
         } else {
             return NextResponse.json(
@@ -29,9 +31,19 @@ export async function POST(req:NextRequest) {
             );
         }
 
-        const file = formData.get('image') as File;
+        if (!formData) {
+            return NextResponse.json(
+                { message: "Form data with an image file is required to create an event." },
+                { status: 400 }
+            );
+        }
+
+        const file = formData.get("image") as File | null;
 
         if (!file) return NextResponse.json({message:'Image File is required'}, {status:400})
+
+        let tags = JSON.parse(formData.get('tags') as string);    
+        let agenda = JSON.parse(formData.get('agenda') as string);    
 
         const arrayBuffer = await file.arrayBuffer();
         const buffer = Buffer.from(arrayBuffer);
@@ -45,7 +57,11 @@ export async function POST(req:NextRequest) {
 
         event.image = (uploadResult as {secure_url: string}).secure_url;
 
-        const createdEvent = await Event.create(event);
+        const createdEvent = await Event.create({
+            ...event,
+            tags: tags,
+            agenda: agenda,
+        });
 
         return NextResponse.json({message:"Event created successfully", event: createdEvent}, {status:201});
     }catch(e){
